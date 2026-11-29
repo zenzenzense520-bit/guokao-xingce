@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>国考行测真题与智能错题本（2022—2026）· 数据底库 v1</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>国考行测 · 智能错题本 <span class="ver-badge">数据底库 v1</span></h1>
+    <span class="sub">2022—2026 ｜ 六大模块 72 道核验母题 + 11 表 Excel 公式联动</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn-top" id="btnQuickExportLog" title="导出作答流水，粘贴至 Excel「作答记录」A:G">📥 导出作答记录 CSV</button>
+    <button class="theme-btn" id="btnTheme" title="切换深色/浅色">🌙 深色</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-view="dashboard" class="active">首页仪表盘</button>
+  <button data-view="bank">历年真题库</button>
+  <button data-view="practice">模拟练习</button>
+  <button data-view="wrong">错题与复习计划</button>
+  <button data-view="analysis">知识点库与统计</button>
+  <button data-view="report">学习报告与说明</button>
+</nav>
+<main id="main">
+
+<section id="view-dashboard" class="view active">
+  <div class="cards" id="statCards"></div>
+  <div class="grid-2">
+    <div class="panel"><h2>各模块题量与正确率</h2><div id="chartModule" class="chart"></div></div>
+    <div class="panel">
+      <h2>模块 × 年份 正确率矩阵</h2>
+      <div id="dashMatrixWrap" class="table-scroll"></div>
+      <p class="tip">注：仅统计「核验状态 = 已核验」题目的有效作答；2025年起政治理论独立成模块。</p>
+    </div>
+  </div>
+  <p class="tip" id="dashTip"></p>
+</section>
+
+<section id="view-bank" class="view">
+  <div class="panel">
+    <h2>题库与数据交换（对接 Excel「题库总表」23列）</h2>
+    <div class="row">
+      <button id="btnImportJson">导入题库 JSON</button>
+      <button id="btnImportCsv">导入题库 CSV（Excel题库总表）</button>
+      <button id="btnExportBankCsv" class="primary">导出题库 CSV（23列标准格式）</button>
+      <button id="btnExportBank">导出题库 JSON</button>
+      <button id="btnReloadDefault">恢复内置核验真题库（72题）</button>
+      <button id="btnSample">追加示例题（非真题）</button>
+      <button id="btnClearBank" class="danger">清空题库</button>
+    </div>
+    <p class="tip">当前题库共 <b id="bankCount">0</b> 题（已核验 <b id="bankVerifiedCount">0</b> 题）。支持直接导入 Excel「题库总表」另存的 CSV，题目ID为空的预留行会自动忽略。</p>
+    <input type="file" id="fileJson" accept=".json" hidden>
+    <input type="file" id="fileCsv" accept=".csv" hidden>
+  </div>
+  <div class="panel">
+    <h2>多维筛选与检索</h2>
+    <div class="row">
+      <select id="fYear"><option value="">全部年份</option></select>
+      <select id="fPaper">
+        <option value="">全部试卷类型</option>
+        <option value="副省级">副省级 (FSJ)</option>
+        <option value="地市级">地市级 (DSJ)</option>
+        <option value="行政执法类">行政执法类 (XZZF)</option>
+        <option value="省考联考">省考联考 (SKLK)</option>
+        <option value="定向选调">定向选调 (DXXD)</option>
+      </select>
+      <select id="fModule"><option value="">全部模块</option></select>
+      <select id="fKp"><option value="">全部考点</option></select>
+      <input type="text" id="fKeyword" placeholder="搜索题干 / 考点 / 标签 / 题号..." class="kw-input">
+      <button id="btnFilter">筛选</button>
+      <button id="btnResetFilter">重置</button>
+      <button id="btnStartFiltered" class="primary">练习当前筛选 (<span id="filterMatchCount">0</span>)</button>
+    </div>
+  </div>
+  <div id="bankList"></div>
+</section>
+
+<section id="view-practice" class="view">
+  <div class="panel" id="practiceSetup">
+    <h2>练习设置</h2>
+    <div class="row">
+      <label>模式
+        <select id="pMode">
+          <option value="练习">练习</option>
+          <option value="模拟">模拟</option>
+          <option value="重做">重做</option>
+        </select>
+      </label>
+      <label>题数 <input type="number" id="pCount" value="12" min="1" max="200"></label>
+      <label>年份 <select id="pYear"><option value="">全部</option></select></label>
+      <label>试卷 <select id="pPaper">
+        <option value="">全部</option>
+        <option value="副省级">副省级</option>
+        <option value="地市级">地市级</option>
+        <option value="行政执法类">行政执法类</option>
+        <option value="省考联考">省考联考</option>
+        <option value="定向选调">定向选调</option>
+      </select></label>
+      <label>模块 <select id="pModule"><option value="">全部</option></select></label>
+      <label><input type="checkbox" id="pWrongOnly"> 只练未掌握错题</label>
+      <label><input type="checkbox" id="pDueOnly"> 只练到期复习题</label>
+      <label><input type="checkbox" id="pShuffle" checked> 随机顺序</label>
+      <button id="btnStart" class="primary">开始刷题</button>
+    </div>
+  </div>
+  <div id="practiceArea"></div>
+  <div class="panel" id="sheetPanel" hidden>
+    <h2>答题卡</h2>
+    <div class="sheet" id="answerSheet"></div>
+    <p class="kbd-tip">快捷键：<b>A / B / C / D</b> 作答，<b>Enter / →</b> 下一题，<b>←</b> 上一题；点击题号可随时回看。</p>
+  </div>
+</section>
+
+<section id="view-wrong" class="view">
+  <div class="panel">
+    <h2>错题记录与复习计划（与 Excel「作答记录 / 错题记录 / 复习计划」同源联动）</h2>
+    <div class="row">
+      <button id="btnExportAnswerLogCsv" class="primary">📥 导出作答记录 CSV（粘贴至 Excel「作答记录」A:G）</button>
+      <button id="btnExportWrongCsv">导出错题汇总 CSV</button>
+      <button id="btnExportWrong">导出错题 JSON</button>
+      <button id="btnRetryDue" class="primary">重练到期复习题 (<span id="dueCountBadge">0</span>)</button>
+      <button id="btnRetryWrong">重练全部未掌握错题</button>
+      <button id="btnClearLogs" class="danger">清空作答记录</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <label>掌握程度筛选
+        <select id="wFilterMastery">
+          <option value="">全部状态</option>
+          <option value="未掌握">未掌握 (连续答对 0 次)</option>
+          <option value="基本掌握">基本掌握 (连续答对 1–2 次)</option>
+          <option value="已掌握">已掌握 (连续答对 ≥3 次)</option>
+        </select>
+      </label>
+      <label>复习状态
+        <select id="wFilterStatus">
+          <option value="">全部</option>
+          <option value="到期">到期</option>
+          <option value="待复习">待复习</option>
+          <option value="完成">完成</option>
+        </select>
+      </label>
+      <span class="tip">复习间隔规则：连续答对 0次→1天，1次→3天，2次→7天，≥3次→15天（已掌握）。累计流水 <b id="logTotalCount">0</b> 条。</span>
+    </div>
+  </div>
+  <div id="wrongList"></div>
+</section>
+
+<section id="view-analysis" class="view">
+  <div class="grid-2">
+    <div class="panel"><h2>错误原因分布</h2><div id="chartReason" class="chart"></div></div>
+    <div class="panel"><h2>各模块错题与未掌握数</h2><div id="chartWrong" class="chart"></div></div>
+  </div>
+  <div class="panel">
+    <h2>年度统计（对标 Excel「年度统计」工作表）</h2>
+    <div id="yearStatTable" class="table-scroll"></div>
+  </div>
+  <div class="panel">
+    <h2>知识点库与薄弱点诊断（对标 Excel「知识点库」24个二级考点）</h2>
+    <div id="kpStatTable" class="table-scroll"></div>
+  </div>
+</section>
+
+<section id="view-report" class="view">
+  <div class="panel">
+    <h2>阶段性学习报告与数据流说明</h2>
+    <div id="reportBody"></div>
+    <div class="row" style="margin-top:12px;">
+      <button id="btnExportReport" class="primary">导出学习报告（TXT）</button>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">数据保存在浏览器 localStorage，与《国考行测真题与智能错题本（2022—2026）.xlsx》数据底库 v1 完全兼容。</footer>
+<script src="js/bank_data.js"></script>
+<script src="js/data.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
