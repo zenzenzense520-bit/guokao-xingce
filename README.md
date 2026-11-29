@@ -25,20 +25,23 @@
 
 ---
 
-## 二、快速启动（三种方式任选，均已消除外部 CDN 依赖，毫秒级秒开）
+## 二、快速启动（三种方式任选，零外部 CDN 依赖，毫秒级秒开）
 
-### 方式一：双击一键启动脚本（自动启动本地服务并打开浏览器）
-- 在文件资源管理器中打开 `D:\Projects\guokao-xingce` 目录，直接双击 **`start.bat`** 或 **`启动刷题网站.bat`**（会自动启动本地服务并弹出浏览器访问 `http://127.0.0.1:8630/index.html`）。
+### 方式一：双击一键启动脚本（推荐，自动打开浏览器）
+- Windows 用户在项目根目录下直接双击 **`start.bat`** 或 **`启动刷题网站.bat`**（若本机已安装 Python 会自动启动本地静态服务并打开 `http://127.0.0.1:8630/index.html`；若未安装 Python 则自动使用默认浏览器直接打开离线网页）。
+- macOS / Linux 用户在终端执行：
+  ```bash
+  bash scripts/serve.sh
+  ```
 
-### 方式二：直接用浏览器打开离线网页（零服务依赖）
-- 直接在文件资源管理器中双击打开 **`D:\Projects\guokao-xingce\web\index.html`**（已内置本地离线 SVG 图表引擎与 72 道核验真题库，无需联网、无需启动后端即可完整使用）。
+### 方式二：直接用浏览器打开离线网页（零环境依赖，100% 离线可用）
+- 直接用任意现代浏览器（Chrome / Edge / Safari / Firefox）打开项目下的 **`web/index.html`** 即可完整使用（已内置 72 道核验真题库、24 个考点方法库及离线 SVG 图表引擎，无需安装任何软件或联网）。
 
-### 方式三：命令行启动本地服务
-```powershell
-cd D:\Projects\guokao-xingce
+### 方式三：命令行启动本地 HTTP 服务
+```bash
 python scripts/serve.py
-# 若默认终端未配置 python 环境变量，可使用 Anaconda Python：
-# C:\Users\wangyi\anaconda3\python.exe D:\Projects\guokao-xingce\scripts\serve.py
+# 或使用 Python 内置模块：
+python -m http.server 8630 --directory web
 ```
 
 ---

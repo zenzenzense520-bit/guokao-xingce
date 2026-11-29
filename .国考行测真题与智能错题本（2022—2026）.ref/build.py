@@ -10,7 +10,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.chart import BarChart, Reference
 
-OUT = r"D:\Projects\guokao-xingce\国考行测真题与智能错题本（2022—2026）.xlsx"
+import os
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "国考行测真题与智能错题本（2022—2026）.xlsx")
 MODULES = ["政治理论", "常识判断", "言语理解与表达", "数量关系", "判断推理", "资料分析"]
 PAPER_TYPES = "副省级,市地级,行政执法"
 

@@ -840,13 +840,22 @@ def write_windows_launchers():
         "@echo off",
         'cd /d "%~dp0"',
         "title Guokao Xingce v1 Launcher",
-        'if exist "C:\\Users\\wangyi\\anaconda3\\python.exe" (',
-        '    "C:\\Users\\wangyi\\anaconda3\\python.exe" "%~dp0scripts\\serve.py"',
-        "    goto :eof",
-        ")",
         "where python >nul 2>nul",
         "if %errorlevel%==0 (",
         '    python "%~dp0scripts\\serve.py"',
+        "    goto :eof",
+        ")",
+        "where py >nul 2>nul",
+        "if %errorlevel%==0 (",
+        '    py "%~dp0scripts\\serve.py"',
+        "    goto :eof",
+        ")",
+        'if exist "%USERPROFILE%\\anaconda3\\python.exe" (',
+        '    "%USERPROFILE%\\anaconda3\\python.exe" "%~dp0scripts\\serve.py"',
+        "    goto :eof",
+        ")",
+        'if exist "%USERPROFILE%\\miniconda3\\python.exe" (',
+        '    "%USERPROFILE%\\miniconda3\\python.exe" "%~dp0scripts\\serve.py"',
         "    goto :eof",
         ")",
         'explorer.exe "%~dp0web\\index.html"',
@@ -859,7 +868,7 @@ def write_windows_launchers():
     gitattr = os.path.join(ROOT_DIR, ".gitattributes")
     with open(gitattr, "wb") as f:
         f.write(b"*.bat text eol=crlf\r\n")
-    print("[OK] Saved CRLF batch launchers: 启动刷题网站.bat, start.bat")
+    print("[OK] Saved portable CRLF batch launchers: 启动刷题网站.bat, start.bat")
 
 
 if __name__ == "__main__":
