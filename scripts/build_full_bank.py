@@ -836,29 +836,25 @@ def save_json_and_js(questions):
 
 
 def write_windows_launchers():
+    # 1. 在项目根目录生成直接可双击/可做 GitHub Pages 首页的 index.html 与 双击打开刷题网站.html
+    web_html_path = os.path.join(ROOT_DIR, "web", "index.html")
+    with open(web_html_path, "r", encoding="utf-8") as f:
+        web_html = f.read()
+    root_html = (
+        web_html.replace('href="css/style.css"', 'href="web/css/style.css"')
+        .replace('src="js/bank_data.js"', 'src="web/js/bank_data.js"')
+        .replace('src="js/data.js"', 'src="web/js/data.js"')
+        .replace('src="js/views.js"', 'src="web/js/views.js"')
+        .replace('src="js/app.js"', 'src="web/js/app.js"')
+    )
+    for html_name in ("index.html", "双击打开刷题网站.html"):
+        with open(os.path.join(ROOT_DIR, html_name), "w", encoding="utf-8") as f:
+            f.write(root_html)
+
+    # 2. 极简零依赖批处理：直接调用系统默认浏览器打开 index.html，绕过 WindowsApps\python.exe 假桩陷阱
     bat_lines = [
         "@echo off",
-        'cd /d "%~dp0"',
-        "title Guokao Xingce v1 Launcher",
-        "where python >nul 2>nul",
-        "if %errorlevel%==0 (",
-        '    python "%~dp0scripts\\serve.py"',
-        "    goto :eof",
-        ")",
-        "where py >nul 2>nul",
-        "if %errorlevel%==0 (",
-        '    py "%~dp0scripts\\serve.py"',
-        "    goto :eof",
-        ")",
-        'if exist "%USERPROFILE%\\anaconda3\\python.exe" (',
-        '    "%USERPROFILE%\\anaconda3\\python.exe" "%~dp0scripts\\serve.py"',
-        "    goto :eof",
-        ")",
-        'if exist "%USERPROFILE%\\miniconda3\\python.exe" (',
-        '    "%USERPROFILE%\\miniconda3\\python.exe" "%~dp0scripts\\serve.py"',
-        "    goto :eof",
-        ")",
-        'explorer.exe "%~dp0web\\index.html"',
+        'start "" "%~dp0index.html"',
     ]
     raw_bat = ("\r\n".join(bat_lines) + "\r\n").encode("ascii")
     for name in ("启动刷题网站.bat", "start.bat"):
@@ -868,7 +864,7 @@ def write_windows_launchers():
     gitattr = os.path.join(ROOT_DIR, ".gitattributes")
     with open(gitattr, "wb") as f:
         f.write(b"*.bat text eol=crlf\r\n")
-    print("[OK] Saved portable CRLF batch launchers: 启动刷题网站.bat, start.bat")
+    print("[OK] Saved zero-dependency launchers: index.html, 双击打开刷题网站.html, 启动刷题网站.bat, start.bat")
 
 
 if __name__ == "__main__":
