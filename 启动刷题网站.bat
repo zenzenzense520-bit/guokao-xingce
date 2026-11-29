@@ -1,11 +1,13 @@
 @echo off
-chcp 65001 >nul
-title 国考行测真题与智能错题本（2022—2026）· 数据底库 v1
-echo ==================================================================
-echo   国考行测真题与智能错题本（2022—2026）· 数据底库 v1
-echo   已内置 72 道六大模块核验真题 + 11 张 Excel 公式联动工作表
-echo ==================================================================
-echo.
-echo 正在为您打开 Web 刷题与智能错题本系统...
-start "" "%~dp0web\index.html"
-exit
+cd /d "%~dp0"
+title Guokao Xingce v1 Launcher
+if exist "C:\Users\wangyi\anaconda3\python.exe" (
+    "C:\Users\wangyi\anaconda3\python.exe" "%~dp0scripts\serve.py"
+    goto :eof
+)
+where python >nul 2>nul
+if %errorlevel%==0 (
+    python "%~dp0scripts\serve.py"
+    goto :eof
+)
+explorer.exe "%~dp0web\index.html"

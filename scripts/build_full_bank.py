@@ -835,8 +835,36 @@ def save_json_and_js(questions):
     print(f"[OK] Saved Web JS default bank: {JS_BANK_PATH}")
 
 
+def write_windows_launchers():
+    bat_lines = [
+        "@echo off",
+        'cd /d "%~dp0"',
+        "title Guokao Xingce v1 Launcher",
+        'if exist "C:\\Users\\wangyi\\anaconda3\\python.exe" (',
+        '    "C:\\Users\\wangyi\\anaconda3\\python.exe" "%~dp0scripts\\serve.py"',
+        "    goto :eof",
+        ")",
+        "where python >nul 2>nul",
+        "if %errorlevel%==0 (",
+        '    python "%~dp0scripts\\serve.py"',
+        "    goto :eof",
+        ")",
+        'explorer.exe "%~dp0web\\index.html"',
+    ]
+    raw_bat = ("\r\n".join(bat_lines) + "\r\n").encode("ascii")
+    for name in ("启动刷题网站.bat", "start.bat"):
+        p = os.path.join(ROOT_DIR, name)
+        with open(p, "wb") as f:
+            f.write(raw_bat)
+    gitattr = os.path.join(ROOT_DIR, ".gitattributes")
+    with open(gitattr, "wb") as f:
+        f.write(b"*.bat text eol=crlf\r\n")
+    print("[OK] Saved CRLF batch launchers: 启动刷题网站.bat, start.bat")
+
+
 if __name__ == "__main__":
     all_questions = build_consolidated_questions()
     print(f"Consolidated {len(all_questions)} verified questions across 6 modules.")
     build_excel_v1(all_questions)
     save_json_and_js(all_questions)
+    write_windows_launchers()

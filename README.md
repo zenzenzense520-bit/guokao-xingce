@@ -25,15 +25,20 @@
 
 ---
 
-## 二、快速启动
+## 二、快速启动（三种方式任选，均已消除外部 CDN 依赖，毫秒级秒开）
 
-### 方式一：直接双击打开（推荐，100% 离线可用）
-- Windows 用户直接双击根目录下的 [`启动刷题网站.bat`](./启动刷题网站.bat)，或直接用浏览器打开 [`web/index.html`](./web/index.html)。
+### 方式一：双击一键启动脚本（自动启动本地服务并打开浏览器）
+- 在文件资源管理器中打开 `D:\Projects\guokao-xingce` 目录，直接双击 **`start.bat`** 或 **`启动刷题网站.bat`**（会自动启动本地服务并弹出浏览器访问 `http://127.0.0.1:8630/index.html`）。
 
-### 方式二：本地 HTTP 服务启动
-```bash
-python -m http.server 8080 --directory web
-# 浏览器访问 http://localhost:8080
+### 方式二：直接用浏览器打开离线网页（零服务依赖）
+- 直接在文件资源管理器中双击打开 **`D:\Projects\guokao-xingce\web\index.html`**（已内置本地离线 SVG 图表引擎与 72 道核验真题库，无需联网、无需启动后端即可完整使用）。
+
+### 方式三：命令行启动本地服务
+```powershell
+cd D:\Projects\guokao-xingce
+python scripts/serve.py
+# 若默认终端未配置 python 环境变量，可使用 Anaconda Python：
+# C:\Users\wangyi\anaconda3\python.exe D:\Projects\guokao-xingce\scripts\serve.py
 ```
 
 ---

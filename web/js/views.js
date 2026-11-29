@@ -8,14 +8,127 @@ function esc(s) {
 function makeChart(id, option) {
   const el = document.getElementById(id);
   if (!el) return;
-  if (typeof echarts === "undefined") {
-    el.innerHTML = '<p class="tip">图表组件（ECharts CDN）未加载，请联网后刷新；下方统计表格数据不受影响。</p>';
+  if (typeof echarts !== "undefined") {
+    const prev = echarts.getInstanceByDom(el);
+    const chart = prev || echarts.init(el);
+    chart.setOption(option, true);
+    window.addEventListener("resize", () => chart.resize());
     return;
   }
-  const prev = echarts.getInstanceByDom(el);
-  const chart = prev || echarts.init(el);
-  chart.setOption(option, true);
-  window.addEventListener("resize", () => chart.resize());
+  // 内置零依赖离线 SVG 图表引擎（避免外部 CDN 超时阻塞页面）
+  const series = option.series || [];
+  if (!series.length) return;
+
+  // 1. 环形饼图（错误原因分布）
+  if (series[0].type === "pie") {
+    const data = series[0].data || [];
+    const total = data.reduce((s, d) => s + (Number(d.value) || 0), 0) || 1;
+    const colors = ["#2f5597", "#e06666", "#f6b26b", "#4cd97b", "#8e7cc3", "#3d85c6", "#999999"];
+    let acc = 0;
+    const cx = 140, cy = 135, rOut = 92, rIn = 52;
+    const paths = data.map((d, idx) => {
+      const val = Number(d.value) || 0;
+      const frac = val / total;
+      const a1 = acc * 2 * Math.PI - Math.PI / 2;
+      acc += frac;
+      const a2 = acc * 2 * Math.PI - Math.PI / 2;
+      const color = colors[idx % colors.length];
+      if (frac >= 0.999) {
+        return `<circle cx="${cx}" cy="${cy}" r="${(rOut + rIn) / 2}" fill="none" stroke="${color}" stroke-width="${rOut - rIn}">
+          <title>${esc(d.name)}: ${val}</title></circle>`;
+      }
+      const x1 = cx + rOut * Math.cos(a1), y1 = cy + rOut * Math.sin(a1);
+      const x2 = cx + rOut * Math.cos(a2), y2 = cy + rOut * Math.sin(a2);
+      const x3 = cx + rIn * Math.cos(a2), y3 = cy + rIn * Math.sin(a2);
+      const x4 = cx + rIn * Math.cos(a1), y4 = cy + rIn * Math.sin(a1);
+      const large = frac > 0.5 ? 1 : 0;
+      return `<path d="M ${x1} ${y1} A ${rOut} ${rOut} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 ${large} 0 ${x4} ${y4} Z" fill="${color}" stroke="var(--panel)" stroke-width="2">
+        <title>${esc(d.name)}: ${val} (${Math.round(frac * 100)}%)</title></path>`;
+    }).join("");
+
+    const legend = data.map((d, idx) => {
+      const color = colors[idx % colors.length];
+      const pct = Math.round((Number(d.value) || 0) / total * 100);
+      return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;">
+        <span style="width:12px;height:12px;border-radius:3px;background:${color};display:inline-block;"></span>
+        <span>${esc(d.name)}：<b>${d.value}</b> (${pct}%)</span>
+      </div>`;
+    }).join("");
+
+    el.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-around;height:100%;flex-wrap:wrap;padding:10px;">
+      <svg width="280" height="270" viewBox="0 0 280 270">${paths}
+        <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="bold">分布统计</text>
+      </svg>
+      <div>${legend}</div>
+    </div>`;
+    return;
+  }
+
+  // 2. 柱状图 / 折线组合图
+  const cats = (option.xAxis && option.xAxis.data) || [];
+  const w = 520, h = 290, padL = 44, padR = 36, padT = 28, padB = 58;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const barSeries = series.filter(s => s.type === "bar");
+  const lineSeries = series.filter(s => s.type === "line");
+  const maxBar = Math.max(5, ...barSeries.flatMap(s => s.data.map(v => Number(v) || 0)));
+  const stepW = plotW / Math.max(1, cats.length);
+
+  let gridSvg = "";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + plotH - (i / 4) * plotH;
+    const val = Math.round((i / 4) * maxBar);
+    gridSvg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3"/>
+      <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${val}</text>`;
+  }
+
+  let barsSvg = "";
+  const barCount = Math.max(1, barSeries.length);
+  const barW = Math.min(26, (stepW * 0.62) / barCount);
+
+  cats.forEach((cat, cIdx) => {
+    const centerX = padL + cIdx * stepW + stepW / 2;
+    barSeries.forEach((s, sIdx) => {
+      const val = Number(s.data[cIdx]) || 0;
+      const bh = (val / maxBar) * plotH;
+      const x = centerX - (barCount * barW) / 2 + sIdx * barW;
+      const y = padT + plotH - bh;
+      const color = (s.itemStyle && s.itemStyle.color) || "#2f5597";
+      barsSvg += `<rect x="${x}" y="${y}" width="${barW - 2}" height="${Math.max(2, bh)}" rx="3" fill="${color}">
+        <title>${esc(cat)} - ${esc(s.name || "数值")}: ${val}</title></rect>
+        <text x="${x + (barW - 2) / 2}" y="${y - 5}" text-anchor="middle" fill="var(--muted)" font-size="11">${val}</text>`;
+    });
+    barsSvg += `<text x="${centerX}" y="${padT + plotH + 20}" text-anchor="middle" fill="var(--text)" font-size="11.5">${esc(cat)}</text>`;
+  });
+
+  let lineSvg = "";
+  lineSeries.forEach(s => {
+    const color = (s.itemStyle && s.itemStyle.color) || "#1e7e34";
+    const pts = cats.map((cat, cIdx) => {
+      const val = Math.min(100, Math.max(0, Number(s.data[cIdx]) || 0));
+      const x = padL + cIdx * stepW + stepW / 2;
+      const y = padT + plotH - (val / 100) * plotH;
+      return { x, y, val, cat };
+    });
+    if (pts.length > 1) {
+      lineSvg += `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"/>`;
+    }
+    pts.forEach(p => {
+      lineSvg += `<circle cx="${p.x}" cy="${p.y}" r="4" fill="${color}" stroke="var(--panel)" stroke-width="1.5">
+        <title>${esc(p.cat)} - ${esc(s.name || "正确率")}: ${p.val}%</title></circle>
+        <text x="${p.x}" y="${p.y - 8}" text-anchor="middle" fill="${color}" font-size="11" font-weight="bold">${p.val}%</text>`;
+    });
+  });
+
+  const legendHtml = series.filter(s => s.name).map(s => {
+    const color = (s.itemStyle && s.itemStyle.color) || "#2f5597";
+    return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin:0 8px;">
+      <i style="width:10px;height:10px;border-radius:2px;background:${color};display:inline-block;"></i>${esc(s.name)}</span>`;
+  }).join("");
+
+  el.innerHTML = `<div style="display:flex;flex-direction:column;height:100%;justify-content:space-between;">
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:285px;overflow:visible;">${gridSvg}${barsSvg}${lineSvg}</svg>
+    <div style="text-align:center;padding-bottom:4px;">${legendHtml}</div>
+  </div>`;
 }
 
 /* 按模块聚合统计（对标 Excel「模块统计」工作表） */
