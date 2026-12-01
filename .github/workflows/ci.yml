@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install build dependencies
+        run: python -m pip install --no-cache-dir openpyxl
+      - name: Check Python and JS syntax
+        run: |
+          python -m compileall -q scripts
+          for f in web/js/*.js; do
+            node --check "$f"
+          done
+      - name: Validate question bank modules and JSON data
+        run: |
+          python -c "
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import bank_m1_politics, bank_m2_commonsense, bank_m3_verbal, bank_m4_quant, bank_m5_logic, bank_m6_data
+          data = json.loads(Path('data/questions.json').read_text(encoding='utf-8'))
+          questions = data.get('questions', [])
+          materials = data.get('materials', [])
+          assert len(questions) == data.get('total', 72) and len(questions) >= 70
+          assert len(materials) >= 9
+          ids = [q['id'] for q in questions]
+          assert len(ids) == len(set(ids)), 'Duplicate IDs'
+          assert all(q.get('answer') in ('A', 'B', 'C', 'D') for q in questions)
+          assert Path('index.html').is_file() and Path('web/index.html').is_file()
+          print(f'Verified {len(questions)} questions and {len(materials)} materials.')
+          "
